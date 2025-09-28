@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Logistic Regression — Synthetic Data Explorer</title>
+    <meta name="description" content="Visualize a simple synthetic binary classification dataset for logistic regression (front-end only)." />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <style>
+      :root {
+        --bg: #f7f8fb;
+        --panel: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --grid: #e2e8f0;
+        --accent: #0ea5e9;
+        --blue: #3b82f6; /* class 0 */
+        --red:  #ef4444; /* class 1 */
+      }
+
+      html, body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+        color: var(--text);
+        background: radial-gradient(1200px 800px at 20% -10%, #ffffff, var(--bg));
+        line-height: 1.5;
+      }
+
+      header {
+        max-width: 960px;
+        margin: 24px auto 8px;
+        padding: 0 16px;
+      }
+
+      h1 {
+        font-size: 1.5rem;
+        margin: 0 0 4px;
+        letter-spacing: 0.2px;
+      }
+
+      .sub {
+        color: var(--muted);
+        margin-top: 0;
+        font-size: 0.95rem;
+      }
+
+      .panel {
+        max-width: 960px;
+        margin: 12px auto 32px;
+        background: var(--panel);
+        border: 1px solid var(--grid);
+        border-radius: 12px;
+        box-shadow: 0 2px 20px rgba(2, 6, 23, 0.06);
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--grid);
+      }
+
+      .controls {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+
+      button {
+        appearance: none;
+        border: 1px solid var(--grid);
+        background: #fff;
+        color: var(--text);
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      button:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 1px 0 rgba(2, 6, 23, 0.04);
+      }
+
+      .legend {
+        display: inline-flex;
+        gap: 12px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      .params {
+        display: inline-flex;
+        gap: 16px;
+        align-items: center;
+        margin-left: 8px;
+        color: var(--muted);
+      }
+
+      .slider {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      input[type="range"] {
+        width: 140px;
+      }
+
+      .value {
+        display: inline-block;
+        min-width: 56px; /* fits "-20.0" */
+        text-align: right;
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: "tnum" 1;
+      }
+
+      .swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 6px;
+        border: 1px solid rgba(15, 23, 42, 0.1);
+      }
+
+      .chart-wrap {
+        padding: 16px;
+      }
+
+      canvas {
+        width: 100% !important;
+        height: 460px !important;
+      }
+
+      footer {
+        max-width: 960px;
+        margin: 0 auto 40px;
+        padding: 0 16px;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      code {
+        background: #f1f5f9;
+        border: 1px solid var(--grid);
+        padding: 0 6px;
+        border-radius: 6px;
+      }
+
+      /* Practice problems */
+      .practice-list {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .problem-card {
+        border: 1px solid var(--grid);
+        border-radius: 10px;
+        padding: 12px;
+        background: #fff;
+      }
+      .problem-card .meta {
+        color: var(--muted);
+        margin-bottom: 8px;
+        font-size: 0.95rem;
+      }
+      .csv-label {
+        display: inline-block;
+        margin-bottom: 6px;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      textarea.csv {
+        width: 100%;
+        box-sizing: border-box;
+        border: 1px solid var(--grid);
+        border-radius: 8px;
+        padding: 8px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        background: #fafafa;
+        color: #0f172a;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 8px;
+      }
+      .actions .answer {
+        color: var(--text);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Logistic Regression — Synthetic Data</h1>
+    </header>
+
+    <section class="panel">
+      <div class="toolbar">
+        <div class="legend">
+          <span><span class="swatch" style="background: var(--blue)"></span>0 (blue)</span>
+          <span><span class="swatch" style="background: var(--red)"></span>1 (red)</span>
+        </div>
+        <div class="controls">
+          <div class="params" aria-label="Sigmoid parameters">
+            <div class="slider" title="Slope (a)">
+              <label for="aRange">a</label>
+              <input id="aRange" type="range" min="-20" max="20" step="0.5" value="8" />
+              <span id="aVal" class="value">+8.0</span>
+            </div>
+            <div class="slider" title="Intercept (b)">
+              <label for="bRange">b</label>
+              <input id="bRange" type="range" min="-20" max="20" step="0.5" value="-4" />
+              <span id="bVal" class="value">-4.0</span>
+            </div>
+          </div>
+          <button id="regenBtn" title="Generate a new synthetic sample">Regenerate data</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="chart" aria-label="Synthetic binary classification scatter plot"></canvas>
+      </div>
+    </section>
+    <!-- Practice section moved to bottom -->
+    <section class="panel" id="loss-panel" aria-live="polite" style="padding: 12px 16px;">
+      <div>
+        <strong>Log loss</strong>: L(y, p) = −[ y · ln(p) + (1 − y) · ln(1 − p) ]
+      </div>
+      <div id="loss-eval" style="color: var(--muted); margin-top: 6px;">
+        Click a point to evaluate L(y, p) at its probability.
+      </div>
+      <div id="overall-loss" style="margin-top: 10px; color: var(--muted);">
+        Overall avg loss: —
+      </div>
+    </section>
+    
+
+  <!-- Chart.js via CDN (SRI removed to avoid mismatches on CDN updates) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+    <script>
+      // Resolve CSS variables to concrete values (ensures Chart.js gets actual colors)
+      const css = getComputedStyle(document.documentElement);
+      const COLOR_BLUE = css.getPropertyValue('--blue').trim() || '#3b82f6';
+      const COLOR_RED  = css.getPropertyValue('--red').trim()  || '#ef4444';
+      const COLOR_MUTED = css.getPropertyValue('--muted').trim() || '#475569';
+      const COLOR_TEXT = css.getPropertyValue('--text').trim() || '#0f172a';
+      // Utility: Gaussian sample via Box-Muller
+      function randn(mean = 0, std = 1) {
+        let u = 0, v = 0;
+        while (u === 0) u = Math.random();
+        while (v === 0) v = Math.random();
+        const z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+        return z * std + mean;
+      }
+
+      function clamp01(x) {
+        return Math.min(1, Math.max(0, x));
+      }
+
+      // Sigmoid p(y=1|x) = 1 / (1 + exp(-(a*x + b)))
+      function sigmoid(x, a, b) {
+        const z = a * x + b;
+        // Numerical stability for large |z|
+        if (z >= 0) {
+          const ez = Math.exp(-z);
+          return 1 / (1 + ez);
+        } else {
+          const ez = Math.exp(z);
+          return ez / (1 + ez);
+        }
+      }
+
+      function makeSigmoidData(a, b, n = 200) {
+        const pts = [];
+        for (let i = 0; i <= n; i++) {
+          const x = i / n; // 0..1
+          pts.push({ x, y: sigmoid(x, a, b) });
+        }
+        return pts;
+      }
+
+      // Generate 10 blue (y=0) and 10 red (y=1) with guaranteed overlap in x
+      function generateData() {
+        const blues = [];
+        const reds  = [];
+
+        // Force some overlap: a few blue points near the red mean and vice versa
+        const overlapBlues = [0.52, 0.57, 0.62]; // y = 0
+        const overlapReds  = [0.38, 0.43, 0.48]; // y = 1
+
+        for (const x of overlapBlues) blues.push({ x, y: 0 });
+        for (const x of overlapReds)  reds.push({ x, y: 1 });
+
+        // Remaining 7 each from overlapping normals
+        // Class 0 (blue) around 0.35, Class 1 (red) around 0.65
+        for (let i = 0; i < 7; i++) {
+          const bx = clamp01(randn(0.35, 0.15));
+          blues.push({ x: bx, y: 0 });
+
+          const rx = clamp01(randn(0.65, 0.15));
+          reds.push({ x: rx, y: 1 });
+        }
+
+        return { blues, reds };
+      }
+
+      // Build chart
+      const ctx = document.getElementById('chart');
+      const { blues: initBlues, reds: initReds } = generateData();
+      let a = 8;   // slope
+      let b = -4;  // intercept
+      const COLOR_PANEL = css.getPropertyValue('--panel').trim() || '#ffffff';
+      const COLOR_GRID = css.getPropertyValue('--grid').trim() || '#e2e8f0';
+
+      // Plugin: draw probability label near y-axis for selected point
+      const probabilityLabelPlugin = {
+        id: 'probabilityLabel',
+        afterDatasetsDraw(chart, args, pluginOptions) {
+          if (selectedX == null) return;
+          const yhat = sigmoid(selectedX, a, b);
+          const { ctx } = chart;
+          const area = chart.chartArea;
+          const yScale = chart.scales.y;
+          const xScale = chart.scales.x;
+          if (!yScale || !xScale) return;
+
+          // --- Label near y-axis: p value ---
+          {
+            const yPix = yScale.getPixelForValue(yhat);
+            const paddingX = 6;
+            const text = `p = ${yhat.toFixed(3)}`;
+            ctx.save();
+            ctx.font = '12px system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial';
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'left';
+            const textW = ctx.measureText(text).width;
+            const x = area.left + 8; // slightly inside plot area
+            const y = Math.min(Math.max(yPix, area.top + 10), area.bottom - 10);
+
+            // Background rounded rect for readability
+            const w = textW + paddingX * 2;
+            const h = 18;
+            const r = 6;
+            ctx.fillStyle = COLOR_PANEL;
+            ctx.strokeStyle = COLOR_GRID;
+            ctx.lineWidth = 1;
+            roundRect(ctx, x - paddingX, y - h / 2, w, h, r);
+            ctx.fill();
+            ctx.stroke();
+
+            // Text
+            ctx.fillStyle = COLOR_TEXT;
+            ctx.fillText(text, x, y);
+            ctx.restore();
+          }
+
+          // --- Label on vertical connector: ln(p) or ln(1-p) ---
+          if (selectedY != null) {
+            const xPix = xScale.getPixelForValue(selectedX);
+            const yPixData = yScale.getPixelForValue(selectedY);
+            const yPixSig = yScale.getPixelForValue(yhat);
+            const yMid = (yPixData + yPixSig) / 2;
+            const eps = 1e-12;
+            const pClamped = Math.min(1 - eps, Math.max(eps, yhat));
+            const isRed = selectedY === 1;
+            const logVal = isRed ? Math.log(pClamped) : Math.log(1 - pClamped);
+            const label = isRed ? `ln(p) = ${logVal.toFixed(3)}` : `ln(1−p) = ${logVal.toFixed(3)}`;
+
+            ctx.save();
+            ctx.font = '12px system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial';
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'left';
+            const paddingX2 = 6;
+            const textW2 = ctx.measureText(label).width;
+            // Place slightly to the right of the vertical line, but keep within chart area
+            let labelX = xPix + 8;
+            if (labelX + textW2 + paddingX2 * 2 > area.right - 4) {
+              labelX = Math.max(area.left + 4, area.right - textW2 - paddingX2 * 2 - 4);
+            }
+            const labelY = Math.min(Math.max(yMid, area.top + 10), area.bottom - 10);
+
+            // Background bubble
+            const w2 = textW2 + paddingX2 * 2;
+            const h2 = 18;
+            const r2 = 6;
+            ctx.fillStyle = COLOR_PANEL;
+            ctx.strokeStyle = COLOR_GRID;
+            ctx.lineWidth = 1;
+            roundRect(ctx, labelX - paddingX2, labelY - h2 / 2, w2, h2, r2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Text
+            ctx.fillStyle = COLOR_TEXT;
+            ctx.fillText(label, labelX, labelY);
+            ctx.restore();
+          }
+        }
+      };
+
+      // Small helper to draw rounded rectangles
+      function roundRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, h / 2, w / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      // Register plugin before creating chart
+      Chart.register(probabilityLabelPlugin);
+
+      const chart = new Chart(ctx, {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: 'Class 0 (blue)',
+              data: initBlues,
+              parsing: false,
+              pointBackgroundColor: COLOR_BLUE,
+              pointBorderColor: 'rgba(15,23,42,0.12)',
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              showLine: false,
+              order: 1
+            },
+            {
+              label: 'Class 1 (red)',
+              data: initReds,
+              parsing: false,
+              pointBackgroundColor: COLOR_RED,
+              pointBorderColor: 'rgba(15,23,42,0.12)',
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              showLine: false,
+              order: 2
+            },
+            {
+              label: 'Sigmoid p(y=1|x)',
+              type: 'line',
+              data: makeSigmoidData(a, b),
+              parsing: false,
+              borderColor: '#111827',
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.2,
+              yAxisID: 'y',
+              xAxisID: 'x',
+              order: 0
+            },
+            {
+              label: 'connector-vertical',
+              type: 'line',
+              data: [],
+              parsing: false,
+              borderColor: '#94a3b8',
+              borderWidth: 1.5,
+              borderDash: [6, 6],
+              pointRadius: 0,
+              spanGaps: true,
+              order: -1
+            },
+            {
+              label: 'connector-to-y-axis',
+              type: 'line',
+              data: [],
+              parsing: false,
+              borderColor: '#94a3b8',
+              borderWidth: 1.5,
+              borderDash: [6, 6],
+              pointRadius: 0,
+              spanGaps: true,
+              order: -1
+            },
+            {
+              label: 'sigmoid-point',
+              type: 'scatter',
+              data: [],
+              parsing: false,
+              pointBackgroundColor: '#111827',
+              pointBorderColor: 'rgba(15,23,42,0.12)',
+              pointRadius: 5,
+              pointHoverRadius: 6,
+              order: -1
+            },
+            {
+              label: 'y-axis-marker',
+              type: 'scatter',
+              data: [],
+              parsing: false,
+              pointBackgroundColor: '#111827',
+              pointBorderColor: 'rgba(15,23,42,0.12)',
+              pointRadius: 3,
+              pointHoverRadius: 0,
+              order: -1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 400 },
+          plugins: {
+            legend: {
+              display: false
+            },
+            title: {
+              display: true,
+              text: 'Synthetic binary classification (overlapping classes)',
+              color: COLOR_TEXT,
+              font: { weight: '600', size: 14 },
+              padding: { top: 8, bottom: 10 }
+            },
+            tooltip: { enabled: false }
+          },
+          scales: {
+            x: {
+              type: 'linear',
+              min: 0,
+              max: 1,
+              grid: { color: 'rgba(148,163,184,0.2)' },
+              ticks: {
+                color: COLOR_MUTED,
+                callback: (v) => v.toFixed ? v.toFixed(1) : v
+              },
+              title: {
+                display: true,
+                text: 'feature x',
+                color: COLOR_MUTED,
+                padding: { top: 6 }
+              }
+            },
+            y: {
+              min: -0.2,
+              max: 1.2,
+              grid: { color: 'rgba(148,163,184,0.2)' },
+              ticks: {
+                stepSize: 1,
+                callback: (v) => {
+                  if (v === 0) return '0 (blue)';
+                  if (v === 1) return '1 (red)';
+                  return '';
+                },
+                color: COLOR_MUTED,
+              },
+              title: {
+                display: true,
+                text: 'label y',
+                color: COLOR_MUTED,
+                padding: { bottom: 6 }
+              }
+            }
+          }
+        }
+      });
+
+      // Regenerate button
+      document.getElementById('regenBtn').addEventListener('click', () => {
+        const { blues, reds } = generateData();
+        chart.data.datasets[0].data = blues;
+        chart.data.datasets[1].data = reds;
+        // Clear any existing selection/markers
+        selectedX = null;
+        selectedY = null;
+        chart.data.datasets[3].data = [];
+        chart.data.datasets[4].data = [];
+        chart.data.datasets[5].data = [];
+        chart.data.datasets[6].data = [];
+        chart.update();
+        // Reset loss panel
+        setLossText(null, null);
+        updateOverallLoss();
+      });
+
+      // Sliders for a and b
+      const aRange = document.getElementById('aRange');
+      const bRange = document.getElementById('bRange');
+      const aVal = document.getElementById('aVal');
+      const bVal = document.getElementById('bVal');
+      let selectedX = null; // last clicked feature x
+      let selectedY = null; // last clicked label y (0 or 1)
+
+      let rafId = null;
+      function scheduleUpdate() {
+        if (rafId) return; // already scheduled
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          a = parseFloat(aRange.value);
+          b = parseFloat(bRange.value);
+          aVal.textContent = (a >= 0 ? '+' : '') + a.toFixed(1);
+          bVal.textContent = (b >= 0 ? '+' : '') + b.toFixed(1);
+          chart.data.datasets[2].data = makeSigmoidData(a, b);
+          // If a point is selected, keep the connectors in sync with new sigmoid
+          if (selectedX != null && selectedY != null) {
+            const yhat = sigmoid(selectedX, a, b);
+            chart.data.datasets[3].data = [ { x: selectedX, y: selectedY }, { x: selectedX, y: yhat } ];
+            chart.data.datasets[4].data = [ { x: 0, y: yhat }, { x: selectedX, y: yhat } ];
+            chart.data.datasets[5].data = [ { x: selectedX, y: yhat } ];
+            chart.data.datasets[6].data = [ { x: 0, y: yhat } ];
+            setLossText(selectedY, yhat);
+          }
+          chart.update('none');
+          // Always update aggregate losses as curve changes
+          updateOverallLoss();
+        });
+      }
+
+      aRange.addEventListener('input', scheduleUpdate);
+      bRange.addEventListener('input', scheduleUpdate);
+
+      // Initial label formatting
+      aVal.textContent = (a >= 0 ? '+' : '') + a.toFixed(1);
+      bVal.textContent = (b >= 0 ? '+' : '') + b.toFixed(1);
+
+      // Click to select a data point and show connectors
+      ctx.addEventListener('click', (evt) => {
+        const elements = chart.getElementsAtEventForMode(evt, 'nearest', { intersect: true }, true);
+        if (!elements || !elements.length) return;
+        const el = elements[0];
+        const di = el.datasetIndex;
+        const ii = el.index;
+        if (di !== 0 && di !== 1) return; // only respond to point datasets
+        const ds = chart.data.datasets[di];
+        const pt = ds.data[ii];
+        const x = pt.x;
+        const y = pt.y; // 0 or 1
+        selectedX = x;
+        selectedY = y;
+        const yhat = sigmoid(x, a, b);
+        // Update connector datasets and markers
+        chart.data.datasets[3].data = [ { x, y }, { x, y: yhat } ]; // vertical connector
+        chart.data.datasets[4].data = [ { x: 0, y: yhat }, { x, y: yhat } ]; // to y-axis
+        chart.data.datasets[5].data = [ { x, y: yhat } ]; // sigmoid point
+        chart.data.datasets[6].data = [ { x: 0, y: yhat } ]; // y-axis marker
+        chart.update('none');
+        setLossText(y, yhat);
+        updateOverallLoss();
+      });
+
+      // Log loss text helper
+      function setLossText(y, p) {
+        const node = document.getElementById('loss-eval');
+        if (y == null || p == null) {
+          node.textContent = 'Click a point to evaluate L(y, p) at its probability.';
+          return;
+        }
+        const eps = 1e-12;
+        const pC = Math.min(1 - eps, Math.max(eps, p));
+        const loss = - (y * Math.log(pC) + (1 - y) * Math.log(1 - pC));
+        // Format inline formula with numeric substitution
+        const yStr = y.toFixed(0);
+        const pStr = p.toFixed(3);
+        const lnP = Math.log(pC).toFixed(3);
+        const ln1mP = Math.log(1 - pC).toFixed(3);
+        const lossStr = loss.toFixed(4);
+        node.textContent = `L(y, p) = −[ y·ln(p) + (1−y)·ln(1−p) ]  =  −[ ${yStr}·ln(${pStr}) + (1−${yStr})·ln(1−${pStr}) ]  =  ${lossStr}`;
+      }
+
+      // Compute overall average log loss at current a,b across all points
+      function updateOverallLoss() {
+        const node = document.getElementById('overall-loss');
+        const blues = chart.data.datasets[0].data || [];
+        const reds = chart.data.datasets[1].data || [];
+        const all = blues.concat(reds);
+        if (all.length === 0) {
+          node.textContent = 'Overall avg loss: —';
+          return;
+        }
+        const eps = 1e-12;
+        let sum = 0;
+        for (const pt of all) {
+          const y = pt.y; // 0 or 1
+          const p = sigmoid(pt.x, a, b);
+          const pC = Math.min(1 - eps, Math.max(eps, p));
+          sum += - (y * Math.log(pC) + (1 - y) * Math.log(1 - pC));
+        }
+        node.textContent = `Overall avg loss: ${(sum / all.length).toFixed(4)}`;
+      }
+
+      // Initial overall loss calculation on first render
+      updateOverallLoss();
+
+      // ===== Practice problems logic =====
+      function parseCSVPoints(text) {
+        const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (lines.length === 0) return [];
+        // Allow optional header; if first line contains non-numeric, drop it
+        const startIdx = /^-?\d/.test(lines[0]) ? 0 : 1;
+        const pts = [];
+        for (let i = startIdx; i < lines.length; i++) {
+          const parts = lines[i].split(',');
+          if (parts.length < 2) continue;
+          const x = parseFloat(parts[0]);
+          const y = parseFloat(parts[1]);
+          if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+          pts.push({ x, y });
+        }
+        return pts;
+      }
+
+      function averageLossForPoints(points, aVal, bVal) {
+        if (!points.length) return null;
+        const eps = 1e-12;
+        let sum = 0;
+        for (const pt of points) {
+          const p = sigmoid(pt.x, aVal, bVal);
+          const pC = Math.min(1 - eps, Math.max(eps, p));
+          sum += - (pt.y * Math.log(pC) + (1 - pt.y) * Math.log(1 - pC));
+        }
+        return sum / points.length;
+      }
+
+      function setupPracticeProblems() {
+        const cards = document.querySelectorAll('.problem-card');
+        cards.forEach((card) => {
+          const aGiven = parseFloat(card.getAttribute('data-a'));
+          const bGiven = parseFloat(card.getAttribute('data-b'));
+          const ta = card.querySelector('textarea.csv');
+          const ans = card.querySelector('.answer');
+          const revealBtn = card.querySelector('.reveal-btn');
+          const copyBtn = card.querySelector('.copy-btn');
+
+          revealBtn.addEventListener('click', () => {
+            const pts = parseCSVPoints(ta.value);
+            const loss = averageLossForPoints(pts, aGiven, bGiven);
+            ans.textContent = loss == null ? 'Answer: —' : `Answer: overall avg log loss = ${loss.toFixed(4)}`;
+          });
+
+          copyBtn.addEventListener('click', async () => {
+            const text = ta.value;
+            try {
+              if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+              } else {
+                ta.focus();
+                ta.select();
+                document.execCommand('copy');
+                ta.setSelectionRange(0, 0);
+              }
+              copyBtn.textContent = 'Copied!';
+              setTimeout(() => (copyBtn.textContent = 'Copy CSV'), 1200);
+            } catch (e) {
+              copyBtn.textContent = 'Copy failed';
+              setTimeout(() => (copyBtn.textContent = 'Copy CSV'), 1200);
+            }
+          });
+        });
+      }
+
+      setupPracticeProblems();
+    </script>
+    
+      <section class="panel" id="practice" style="padding: 12px 16px; margin-top: 16px;">
+        <h2 style="margin: 8px 16px 12px; font-size: 1.1rem;">Practice problems</h2>
+        <div class="practice-list" style="padding: 0 16px 12px;">
+          <div class="problem-card" data-a="8" data-b="-4">
+            <div class="meta">Sigmoid: p(x) = 1 / (1 + exp(-(a·x + b))) with a = <code>8</code>, b = <code>-4</code></div>
+            <label class="csv-label" for="csv-1">Dataset (CSV: x,y)</label>
+            <textarea id="csv-1" class="csv" rows="8" readonly>x,y
+  0.12,0
+  0.23,0
+  0.31,0
+  0.42,0
+  0.48,1
+  0.55,1
+  0.61,1
+  0.67,1
+  0.73,1
+  0.36,0</textarea>
+            <div class="actions">
+              <button class="reveal-btn">Reveal answer</button>
+              <button class="copy-btn" title="Copy dataset to clipboard">Copy CSV</button>
+              <span class="answer" aria-live="polite"></span>
+            </div>
+          </div>
+
+          <div class="problem-card" data-a="6" data-b="-3">
+            <div class="meta">Sigmoid: p(x) = 1 / (1 + exp(-(a·x + b))) with a = <code>6</code>, b = <code>-3</code></div>
+            <label class="csv-label" for="csv-2">Dataset (CSV: x,y)</label>
+            <textarea id="csv-2" class="csv" rows="8" readonly>x,y
+  0.05,0
+  0.15,0
+  0.25,0
+  0.35,0
+  0.45,0
+  0.55,1
+  0.65,1
+  0.75,1
+  0.85,1
+  0.95,1</textarea>
+            <div class="actions">
+              <button class="reveal-btn">Reveal answer</button>
+              <button class="copy-btn" title="Copy dataset to clipboard">Copy CSV</button>
+              <span class="answer" aria-live="polite"></span>
+            </div>
+          </div>
+
+          <div class="problem-card" data-a="10" data-b="-7">
+            <div class="meta">Sigmoid: p(x) = 1 / (1 + exp(-(a·x + b))) with a = <code>10</code>, b = <code>-7</code></div>
+            <label class="csv-label" for="csv-3">Dataset (CSV: x,y)</label>
+            <textarea id="csv-3" class="csv" rows="8" readonly>x,y
+  0.28,0
+  0.34,0
+  0.40,0
+  0.46,0
+  0.52,1
+  0.58,1
+  0.64,1
+  0.70,1
+  0.76,1
+  0.82,1</textarea>
+            <div class="actions">
+              <button class="reveal-btn">Reveal answer</button>
+              <button class="copy-btn" title="Copy dataset to clipboard">Copy CSV</button>
+              <span class="answer" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </body>
+</html>
