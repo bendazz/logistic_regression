@@ -766,7 +766,12 @@
         });
       }
 
-      setupPracticeProblems();
+      // Ensure practice cards exist before wiring buttons
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setupPracticeProblems);
+      } else {
+        setupPracticeProblems();
+      }
     </script>
     
       <section class="panel" id="practice" style="padding: 12px 16px; margin-top: 16px;">
